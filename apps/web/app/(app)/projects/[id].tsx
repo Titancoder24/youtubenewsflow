@@ -61,6 +61,16 @@ export default function ProjectDetail() {
   );
   const script = (scriptAsset?.content ?? null) as ScriptOutput | null;
 
+  const transcriptAsset = useMemo(
+    () => project?.assets.find((a) => a.type === 'transcript'),
+    [project],
+  );
+  const research = useMemo(() => {
+    const c = transcriptAsset?.content as { mode?: string; research?: { summary: string; citations: string[] } } | null;
+    if (c?.mode === 'research' && c.research) return c.research;
+    return null;
+  }, [transcriptAsset]);
+
   const isWide = width >= 960;
 
   if (isLoading || !project) {
@@ -132,6 +142,38 @@ export default function ProjectDetail() {
               <Card className="mt-6">
                 <Card.Body>
                   <ScenesStrip assets={project.assets} script={script} />
+                </Card.Body>
+              </Card>
+            ) : null}
+
+            {research ? (
+              <Card className="mt-6">
+                <Card.Header>
+                  <Text className="text-[15px] font-semibold text-ink">Research briefing</Text>
+                </Card.Header>
+                <Card.Body className="gap-3">
+                  <Text className="text-[14px] text-ink leading-relaxed">
+                    {research.summary}
+                  </Text>
+                  {research.citations.length > 0 ? (
+                    <View className="mt-2 gap-1.5">
+                      <Text className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                        Sources
+                      </Text>
+                      {research.citations.map((url, i) => (
+                        <Pressable
+                          key={i}
+                          onPress={() => {
+                            if (typeof window !== 'undefined') window.open(url, '_blank', 'noopener');
+                          }}
+                        >
+                          <Text className="text-[12px] text-state-info" numberOfLines={1}>
+                            [{i + 1}] {url}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
                 </Card.Body>
               </Card>
             ) : null}

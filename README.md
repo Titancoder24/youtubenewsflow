@@ -33,17 +33,22 @@ supabase/
 
 ## Input modes
 
-The wizard supports three ways to start a project:
+The wizard supports four ways to start a project:
 
 - **YouTube URLs** — paste 1–5 competitor videos. We fetch transcripts only; the LLM
   rewrites everything. Source footage, audio, and images are never reused.
+- **Research from web** — Perplexity Sonar Pro runs live web research on the topic you
+  give it, returns a cited factual English briefing, then Gemini turns that briefing
+  into an original Tamil script. Citations are attached to the project for review.
 - **Paste your script** — your article, blog post, or draft. We format it into scenes
   and produce visuals + voiceover without rewriting.
-- **Just a topic** — one-line headline. AI writes an original script from general knowledge.
+- **Just a topic** — one-line headline. AI writes an original script from Gemini's
+  training-data general knowledge (no live web lookup).
 
 ## Pipeline
 
-1. **ingest** — mode-aware source gather (transcripts, raw script, or just topic).
+1. **ingest** — mode-aware source gather (YouTube transcripts, Perplexity Sonar Pro
+   web research, user-pasted script, or just topic).
 2. **script** — Gemini 3 Flash produces a structured JSON script with hook / scenes / cta.
 3. **images** — Nano Banana 2 generates a 9:16 2K image per scene (concurrency 3).
 4. **voice** — ElevenLabs `eleven_multilingual_v2` generates the full narration with

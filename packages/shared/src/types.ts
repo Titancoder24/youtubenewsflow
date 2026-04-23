@@ -1,6 +1,11 @@
 export type ProjectStatus = 'draft' | 'queued' | 'running' | 'ready' | 'failed';
 export type ProjectLanguage = 'ta' | 'en' | 'hi';
-export type InputMode = 'urls' | 'script' | 'topic';
+export type InputMode = 'urls' | 'script' | 'topic' | 'research';
+
+export interface ResearchResult {
+  summary: string;
+  citations: string[];
+}
 export type AssetType = 'transcript' | 'script' | 'image' | 'audio' | 'subtitle' | 'video';
 export type PipelineStep = 'ingest' | 'script' | 'images' | 'voice' | 'align' | 'compose';
 export type JobStatus = 'pending' | 'running' | 'done' | 'failed';

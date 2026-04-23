@@ -1,10 +1,10 @@
-import type { ProjectLanguage, ScriptOutput } from '@newsflow/shared';
+import type { ProjectLanguage, ResearchResult, ScriptOutput } from '@newsflow/shared';
 import type { SourceContext } from '../pipeline/steps/01-ingest.js';
 
 const LANG_NAME: Record<ProjectLanguage, string> = { ta: 'Tamil', en: 'English', hi: 'Hindi' };
 
 function buildScriptSystemPrompt(
-  mode: 'urls' | 'script' | 'topic',
+  mode: 'urls' | 'script' | 'topic' | 'research',
   language: ProjectLanguage,
   durationSeconds: number,
 ): string {
@@ -52,6 +52,18 @@ YOUR RULES:
 ${commonTail}`;
   }
 
+  if (mode === 'research') {
+    return `You are a senior news video scriptwriter. You will be given a FRESH, LIVE WEB-RESEARCHED factual summary (in English) produced by a web-search model, along with citations. Your job is to turn it into an original ${langName} news script.
+
+YOUR RULES:
+1. The research summary is a reliable, up-to-date snapshot. Use its facts (names, places, numbers, dates).
+2. Write a 100% ORIGINAL ${langName} news script — do not copy English phrasing directly, and do not mechanically translate sentence-by-sentence. Re-narrate in natural, native-sounding ${langName} phrasing.
+3. Preserve factual accuracy. If the research hedges ("reports suggest…"), preserve that hedge.
+4. Do NOT add facts that aren't in the research summary. Do NOT include citation URLs in the narration — those live outside the script.
+5. Structure into scenes with strong visual hooks per scene.
+${commonTail}`;
+  }
+
   return `You are a senior news video scriptwriter. The user has given you a topic only. Use your general knowledge to write an original ${langName} news explainer.
 
 YOUR RULES:
@@ -79,6 +91,13 @@ function buildUserPrompt(args: {
   }
   if (source.mode === 'script') {
     return `Title: ${title}\nTopic hint: ${topic || '(none)'}\n\nUser's own script / story:\n\n${source.userScript ?? ''}`;
+  }
+  if (source.mode === 'research') {
+    const r = source.research;
+    const cites = r?.citations?.length
+      ? `\n\nCitations (context only — DO NOT include URLs in the narration):\n${r.citations.map((u, i) => `[${i + 1}] ${u}`).join('\n')}`
+      : '';
+    return `Title: ${title}\nTopic: ${source.topic ?? topic}\n\nLive web-research summary (English, factual):\n\n${r?.summary ?? ''}${cites}`;
   }
   return `Title: ${title}\nTopic: ${source.topic ?? topic}`;
 }
@@ -130,6 +149,64 @@ export async function callGeminiScript(args: {
   const content = json.choices[0]?.message.content;
   if (!content) throw new Error('openrouter script returned empty content');
   return JSON.parse(content) as ScriptOutput;
+}
+
+export async function callPerplexityResearch(args: {
+  topic: string;
+  extraContext?: string;
+}): Promise<ResearchResult> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) throw new Error('OPENROUTER_API_KEY is not set');
+
+  const systemPrompt = `You are a news researcher. Given a topic, search the web for the most current, reliable reporting and return a factual English briefing for a downstream scriptwriter.
+
+REQUIREMENTS:
+- Focus on verifiable facts: who, what, when, where, how many.
+- Prefer recent, mainstream sources. Cross-check numbers where possible.
+- If reporting is contested or preliminary, say so ("reports vary", "preliminary estimates indicate…").
+- Do NOT speculate beyond what sources say.
+- Keep the briefing tight: 180–350 words. No bullet lists, no markdown — prose paragraphs.
+- Do NOT include citation URLs inline. They will be surfaced separately by the search system.`;
+
+  const userPrompt = args.extraContext
+    ? `Topic: ${args.topic}\n\nExtra context from the user:\n${args.extraContext}`
+    : `Topic: ${args.topic}`;
+
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': process.env.OPENROUTER_REFERER ?? 'http://localhost:3000',
+      'X-Title': process.env.OPENROUTER_TITLE ?? 'Newsflow Studio',
+    },
+    body: JSON.stringify({
+      model: 'perplexity/sonar-pro-search',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: 0.2,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`perplexity research call failed: ${res.status} ${errText}`);
+  }
+
+  const json = (await res.json()) as {
+    choices: { message: { content: string } }[];
+    citations?: string[];
+  };
+  const summary = json.choices[0]?.message.content?.trim();
+  if (!summary) throw new Error('perplexity research returned empty content');
+
+  const citations = Array.isArray(json.citations)
+    ? json.citations.filter((u): u is string => typeof u === 'string')
+    : [];
+
+  return { summary, citations };
 }
 
 export async function callNanoBananaImage(visualPrompt: string): Promise<Buffer> {

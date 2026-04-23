@@ -1,7 +1,17 @@
 import { useMemo, useState } from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, ArrowRight, Wand2, Youtube, FileText, Lightbulb, Shield, AlertTriangle } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Wand2,
+  Youtube,
+  FileText,
+  Lightbulb,
+  Shield,
+  AlertTriangle,
+  Globe,
+} from 'lucide-react-native';
 import { createProjectSchema, type InputMode, type ProjectLanguage } from '@newsflow/shared';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
@@ -42,7 +52,7 @@ export default function NewProject() {
     } else if (inputMode === 'script') {
       if (userScript.trim().length < 50)
         e.user_script = 'Paste at least a short paragraph (50+ characters)';
-    } else if (inputMode === 'topic') {
+    } else if (inputMode === 'topic' || inputMode === 'research') {
       if (topic.trim().length < 3) e.topic = 'Topic is required';
     }
     setErrors(e);
@@ -52,7 +62,8 @@ export default function NewProject() {
   function validateStep2(): boolean {
     const e: Record<string, string> = {};
     if (title.trim().length < 1) e.title = 'Title is required';
-    if (inputMode === 'topic' && topic.trim().length < 3) e.topic = 'Topic is required';
+    if ((inputMode === 'topic' || inputMode === 'research') && topic.trim().length < 3)
+      e.topic = 'Topic is required';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -65,7 +76,12 @@ export default function NewProject() {
       duration_seconds: duration,
       input_mode: inputMode,
       source_urls: inputMode === 'urls' ? cleanUrls : null,
-      user_script: inputMode === 'script' ? userScript : null,
+      user_script:
+        inputMode === 'script'
+          ? userScript
+          : inputMode === 'research' && userScript.trim()
+            ? userScript
+            : null,
     });
     if (!payload.success) {
       const flat: Record<string, string> = {};
@@ -123,6 +139,12 @@ export default function NewProject() {
                         helper: 'Paste 1–5 competitor videos as research',
                       },
                       {
+                        value: 'research',
+                        label: 'Research from web',
+                        icon: <Globe size={16} color={inputMode === 'research' ? '#FF0033' : '#6B7280'} />,
+                        helper: 'Perplexity Sonar Pro fetches live news',
+                      },
+                      {
                         value: 'script',
                         label: 'Paste your script',
                         icon: <FileText size={16} color={inputMode === 'script' ? '#FF0033' : '#6B7280'} />,
@@ -132,7 +154,7 @@ export default function NewProject() {
                         value: 'topic',
                         label: 'Just a topic',
                         icon: <Lightbulb size={16} color={inputMode === 'topic' ? '#FF0033' : '#6B7280'} />,
-                        helper: 'AI writes an original script',
+                        helper: 'AI writes from general knowledge',
                       },
                     ]}
                   />
@@ -151,6 +173,33 @@ export default function NewProject() {
                       <Text className="flex-1 text-[12px] text-ink-muted leading-relaxed">
                         We fetch the transcripts only. The video, audio, and images are never used
                         — our AI rewrites everything from scratch to stay copyright-safe.
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+
+                {inputMode === 'research' ? (
+                  <View className="gap-4">
+                    <Input
+                      label="Topic or headline"
+                      value={topic}
+                      onChangeText={setTopic}
+                      placeholder="e.g., Chennai floods relief update"
+                      error={errors.topic}
+                    />
+                    <Textarea
+                      label="Extra context (optional)"
+                      rows={4}
+                      value={userScript}
+                      onChangeText={setUserScript}
+                      placeholder="Any angles, constraints, or extra facts you want the researcher to prioritise…"
+                    />
+                    <View className="flex-row items-start gap-2 rounded-md bg-blue-50 border border-blue-200 p-3">
+                      <Globe size={16} color="#3B82F6" />
+                      <Text className="flex-1 text-[12px] text-state-info leading-relaxed">
+                        Perplexity Sonar Pro searches the live web, produces a cited factual
+                        briefing, then Gemini turns it into an original Tamil script. Citations are
+                        attached to the project for your review.
                       </Text>
                     </View>
                   </View>
@@ -221,7 +270,9 @@ export default function NewProject() {
                   error={errors.title}
                 />
                 <Input
-                  label={inputMode === 'topic' ? 'Topic' : 'Topic (optional)'}
+                  label={
+                    inputMode === 'topic' || inputMode === 'research' ? 'Topic' : 'Topic (optional)'
+                  }
                   value={topic}
                   onChangeText={setTopic}
                   placeholder="One-line summary of the news"
@@ -274,7 +325,9 @@ export default function NewProject() {
                       ? `${cleanUrls.length} YouTube URL${cleanUrls.length === 1 ? '' : 's'}`
                       : inputMode === 'script'
                         ? 'Your own script'
-                        : 'Topic only'
+                        : inputMode === 'research'
+                          ? 'Live web research (Perplexity Sonar Pro)'
+                          : 'Topic only'
                   }
                 />
                 <ReviewRow label="Title" value={title} />

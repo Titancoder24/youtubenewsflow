@@ -34,7 +34,12 @@ projectsRouter.post('/', async (req: Request, res: Response) => {
       duration_seconds: input.duration_seconds,
       input_mode: input.input_mode,
       source_urls: input.input_mode === 'urls' ? input.source_urls : null,
-      user_script: input.input_mode === 'script' ? input.user_script : null,
+      user_script:
+        input.input_mode === 'script'
+          ? input.user_script
+          : input.input_mode === 'research'
+            ? (input.user_script ?? null)
+            : null,
       status: 'draft',
     })
     .select()

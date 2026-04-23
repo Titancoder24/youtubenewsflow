@@ -1,12 +1,14 @@
-import type { Project } from '@newsflow/shared';
+import type { Project, ResearchResult } from '@newsflow/shared';
 import { fetchSourceTranscript } from '../../services/transcripts.js';
+import { callPerplexityResearch } from '../../services/openrouter.js';
 import { getServiceClient } from '../../services/supabase.js';
 
 export type SourceContext = {
-  mode: 'urls' | 'script' | 'topic';
+  mode: 'urls' | 'script' | 'topic' | 'research';
   transcripts?: { url: string; text: string; failed: boolean }[];
   userScript?: string;
   topic?: string;
+  research?: ResearchResult;
 };
 
 export async function ingest(project: Project): Promise<SourceContext> {
@@ -29,6 +31,14 @@ export async function ingest(project: Project): Promise<SourceContext> {
     case 'topic':
       ctx = { mode: 'topic', topic: project.topic ?? '' };
       break;
+    case 'research': {
+      const topic = project.topic ?? '';
+      // `user_script` is reused as the "extra context" field on the research tab.
+      const extraContext = project.user_script ?? undefined;
+      const research = await callPerplexityResearch({ topic, extraContext });
+      ctx = { mode: 'research', topic, research };
+      break;
+    }
   }
 
   const supa = getServiceClient();

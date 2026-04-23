@@ -4,7 +4,7 @@ export const youtubeUrlRegex =
   /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|shorts\/)|youtu\.be\/)[\w-]+(\S*)?$/i;
 
 export const languageSchema = z.enum(['ta', 'en', 'hi']);
-export const inputModeSchema = z.enum(['urls', 'script', 'topic']);
+export const inputModeSchema = z.enum(['urls', 'script', 'topic', 'research']);
 
 export const durationSchema = z
   .number()
@@ -21,7 +21,7 @@ export const createProjectSchema = z
     duration_seconds: durationSchema,
     input_mode: inputModeSchema,
     source_urls: z.array(z.string().regex(youtubeUrlRegex)).max(5).optional().nullable(),
-    user_script: z.string().min(50).max(12000).optional().nullable(),
+    user_script: z.string().max(12000).optional().nullable(),
   })
   .superRefine((v, ctx) => {
     if (v.input_mode === 'urls') {
@@ -42,7 +42,7 @@ export const createProjectSchema = z
         });
       }
     }
-    if (v.input_mode === 'topic') {
+    if (v.input_mode === 'topic' || v.input_mode === 'research') {
       if (!v.topic || v.topic.trim().length < 3) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

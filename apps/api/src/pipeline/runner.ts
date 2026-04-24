@@ -89,6 +89,7 @@ export async function runPipeline(projectId: string): Promise<void> {
           userId: typed.user_id,
           script,
           language: typed.language,
+          voiceId: typed.voice_id,
         }),
       75,
     );

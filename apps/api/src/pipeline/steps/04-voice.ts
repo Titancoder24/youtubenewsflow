@@ -11,6 +11,7 @@ interface GenerateVoiceoverArgs {
   userId: string;
   script: ScriptOutput;
   language: ProjectLanguage;
+  voiceId?: string | null;
 }
 
 export interface VoiceoverResult {
@@ -23,12 +24,13 @@ export interface VoiceoverResult {
 export async function generateVoiceover(
   args: GenerateVoiceoverArgs,
 ): Promise<VoiceoverResult> {
-  const { projectId, userId, script, language } = args;
+  const { projectId, userId, script, language, voiceId } = args;
   const fullText = buildFullNarration(script);
 
   const { audio, alignment } = await generateTtsWithAlignment({
     text: fullText,
     language,
+    voiceId,
   });
 
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `newsflow-${projectId}-vo-`));

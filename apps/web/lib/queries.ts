@@ -5,7 +5,17 @@ import { api } from './api';
 export const qk = {
   projects: ['projects'] as const,
   project: (id: string) => ['projects', id] as const,
+  voices: (language: string, search: string) => ['voices', language, search] as const,
 };
+
+export function useVoices(language: string, search = '') {
+  return useQuery({
+    queryKey: qk.voices(language, search),
+    queryFn: () => api.listVoices({ language, search }),
+    staleTime: 5 * 60_000,
+    enabled: !!language,
+  });
+}
 
 export function useProjects() {
   return useQuery({

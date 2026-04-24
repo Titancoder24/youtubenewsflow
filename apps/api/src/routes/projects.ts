@@ -40,6 +40,7 @@ projectsRouter.post('/', async (req: Request, res: Response) => {
           : input.input_mode === 'research'
             ? (input.user_script ?? null)
             : null,
+      voice_id: input.voice_id ?? null,
       status: 'draft',
     })
     .select()

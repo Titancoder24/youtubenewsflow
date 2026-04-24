@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { Project, ProjectWithRelations } from '@newsflow/shared';
+import type { Project, ProjectWithRelations, Voice } from '@newsflow/shared';
 import type { CreateProjectInput } from '@newsflow/shared';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:4000';
@@ -74,5 +74,15 @@ export const api = {
       headers: await authHeaders(),
     });
     await parseResponse<void>(res);
+  },
+
+  async listVoices(params: { language?: string; search?: string } = {}): Promise<Voice[]> {
+    const qs = new URLSearchParams();
+    if (params.language) qs.set('language', params.language);
+    if (params.search) qs.set('search', params.search);
+    const res = await fetch(`${BASE_URL}/api/voices?${qs.toString()}`, {
+      headers: await authHeaders(),
+    });
+    return parseResponse<Voice[]>(res);
   },
 };

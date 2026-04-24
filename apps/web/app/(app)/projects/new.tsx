@@ -23,6 +23,7 @@ import { toast } from '../../../components/ui/Toast';
 import { Stepper } from '../../../components/project/Stepper';
 import { UrlInputList } from '../../../components/project/UrlInputList';
 import { DurationPicker } from '../../../components/project/DurationPicker';
+import { VoicePicker } from '../../../components/project/VoicePicker';
 import { useCreateProject, useGenerateProject } from '../../../lib/queries';
 
 const STEPS = [{ label: 'Source' }, { label: 'Settings' }, { label: 'Review' }];
@@ -38,6 +39,8 @@ export default function NewProject() {
   const [topic, setTopic] = useState('');
   const [language, setLanguage] = useState<ProjectLanguage>('ta');
   const [duration, setDuration] = useState(30);
+  const [voiceId, setVoiceId] = useState<string | null>(null);
+  const [voiceName, setVoiceName] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const createMutation = useCreateProject();
@@ -82,6 +85,7 @@ export default function NewProject() {
           : inputMode === 'research' && userScript.trim()
             ? userScript
             : null,
+      voice_id: voiceId,
     });
     if (!payload.success) {
       const flat: Record<string, string> = {};
@@ -281,14 +285,28 @@ export default function NewProject() {
                 <Select<ProjectLanguage>
                   label="Language"
                   value={language}
-                  onChange={setLanguage}
+                  onChange={(v) => {
+                    setLanguage(v);
+                    // Changing language invalidates the previously selected voice.
+                    setVoiceId(null);
+                    setVoiceName(null);
+                  }}
                   options={[
                     { value: 'ta', label: 'Tamil' },
-                    { value: 'en', label: 'English', disabled: true, helper: 'Coming soon' },
-                    { value: 'hi', label: 'Hindi', disabled: true, helper: 'Coming soon' },
+                    { value: 'en', label: 'English' },
+                    { value: 'hi', label: 'Hindi' },
                   ]}
+                  helper="Narration + subtitles will be in this language."
                 />
                 <DurationPicker value={duration} onChange={setDuration} />
+                <VoicePicker
+                  language={language}
+                  value={voiceId}
+                  onChange={(id, v) => {
+                    setVoiceId(id);
+                    setVoiceName(v.name);
+                  }}
+                />
               </Card.Body>
               <Card.Footer>
                 <View className="flex-row justify-between">
@@ -332,8 +350,12 @@ export default function NewProject() {
                 />
                 <ReviewRow label="Title" value={title} />
                 {topic ? <ReviewRow label="Topic" value={topic} /> : null}
-                <ReviewRow label="Language" value="Tamil" />
+                <ReviewRow
+                  label="Language"
+                  value={{ ta: 'Tamil', en: 'English', hi: 'Hindi' }[language]}
+                />
                 <ReviewRow label="Duration" value={`${duration} seconds`} />
+                <ReviewRow label="Voice" value={voiceName ?? 'Default'} />
                 <View className="mt-2 rounded-md bg-surface-sunken p-4">
                   <Text className="text-[12px] font-medium uppercase tracking-wider text-ink-muted mb-1">
                     Estimated cost

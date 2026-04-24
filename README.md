@@ -27,7 +27,7 @@ supabase/
 
 1. Copy `.env.example` to `.env.local` at the repo root and fill in values. Both `apps/web` (Expo) and `apps/api` (Node) read from this file.
 2. Run the schema migration in `supabase/migrations/0001_init.sql` (Supabase SQL editor or `psql $DATABASE_URL -f supabase/migrations/0001_init.sql`).
-3. Pick a Tamil voice from ElevenLabs and set `ELEVENLABS_VOICE_ID_TAMIL` — you can run `pnpm --filter @newsflow/api list-voices` once the key is set to see top candidates.
+3. Voices: the wizard has a live picker (auditioned from ElevenLabs' shared voice library) so users can pick per-project. For a default fallback, set `ELEVENLABS_VOICE_ID_TAMIL` — you can run `pnpm --filter @newsflow/api list-voices` once the key is set to see top candidates, or skip this and rely on the built-in Tamil default.
 4. Install dependencies: `pnpm install`.
 5. Run both apps: `pnpm dev` (web on :3000, api on :4000).
 

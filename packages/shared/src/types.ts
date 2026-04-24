@@ -29,6 +29,7 @@ export interface Project {
   input_mode: InputMode;
   source_urls: string[] | null;
   user_script: string | null;
+  voice_id: string | null;
   status: ProjectStatus;
   current_step: string | null;
   progress_pct: number;
@@ -36,6 +37,19 @@ export interface Project {
   error: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface Voice {
+  id: string;
+  name: string;
+  description: string | null;
+  preview_url: string | null;
+  gender: string | null;
+  age: string | null;
+  accent: string | null;
+  language: string | null;
+  use_cases: string[];
+  category: string | null;
 }
 
 export interface PipelineJob {

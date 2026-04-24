@@ -22,6 +22,7 @@ export const createProjectSchema = z
     input_mode: inputModeSchema,
     source_urls: z.array(z.string().regex(youtubeUrlRegex)).max(5).optional().nullable(),
     user_script: z.string().max(12000).optional().nullable(),
+    voice_id: z.string().min(1).max(64).optional().nullable(),
   })
   .superRefine((v, ctx) => {
     if (v.input_mode === 'urls') {
